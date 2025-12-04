@@ -1230,7 +1230,7 @@ namespace TrOCR
                     StringBuilder sb = new StringBuilder();
 
                     // 第一行：单词 + [音标]
-                    sb.Append(info.Word);
+                    //sb.Append(info.Word);
                     if (!string.IsNullOrEmpty(info.Phonetic))
                     {
                         sb.Append("  [" + info.Phonetic + "]");
