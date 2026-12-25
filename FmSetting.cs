@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Drawing;
@@ -307,6 +307,7 @@ namespace TrOCR
 			{
 				chbox_取色.Checked = true;
 			}
+			ReadExtensionSettings();
 		}
 
 		private void Form1_Load(object sender, EventArgs e)
@@ -337,6 +338,7 @@ namespace TrOCR
 			var array6 = new int[4];
 			array6[0] = 1;
 			numericUpDown6.Value = new decimal(array6);
+			EnsureExtensionTab();
 			tab_标签.Height = (int)(350.0 * Program.Factor);
 			Height = tab_标签.Height + 50;
 			readIniFile();
@@ -402,6 +404,115 @@ namespace TrOCR
 				tab_标签.Height = (int)(135.0 * Program.Factor);
 				Height = tab_标签.Height + 50;
 			}
+			if (tab_标签.SelectedTab == extensionTabPage)
+			{
+				tab_标签.Height = (int)(155.0 * Program.Factor);
+				Height = tab_标签.Height + 50;
+			}
+		}
+
+		private TabPage extensionTabPage;
+		private CheckBox extensionHotkeyCheckBox;
+		private TextBox extensionHotkeyTextBox;
+
+		private void EnsureExtensionTab()
+		{
+			if (extensionTabPage != null)
+			{
+				return;
+			}
+
+			extensionTabPage = new TabPage();
+			extensionTabPage.BackColor = Color.White;
+			extensionTabPage.Name = "Page_扩展";
+			extensionTabPage.Padding = new Padding(3);
+			extensionTabPage.Size = new Size(390, 329);
+			extensionTabPage.TabIndex = 9;
+			extensionTabPage.Text = "扩展";
+
+			var groupTopmost = new GroupBox();
+			groupTopmost.BackColor = Color.White;
+			groupTopmost.Location = new Point(6, 6);
+			groupTopmost.Name = "groupTopmost";
+			groupTopmost.Size = new Size(378, 86);
+			groupTopmost.Text = "任意窗口置顶";
+
+			extensionHotkeyCheckBox = new CheckBox();
+			extensionHotkeyCheckBox.AutoSize = true;
+			extensionHotkeyCheckBox.Checked = true;
+			extensionHotkeyCheckBox.Location = new Point(12, 24);
+			extensionHotkeyCheckBox.Name = "extensionHotkeyCheckBox";
+			extensionHotkeyCheckBox.Text = "启用窗口置顶快捷键";
+
+			var hotkeyLabel = new Label();
+			hotkeyLabel.AutoSize = true;
+			hotkeyLabel.Location = new Point(12, 53);
+			hotkeyLabel.Name = "extensionHotkeyLabel";
+			hotkeyLabel.Text = "快捷键：";
+
+			extensionHotkeyTextBox = new TextBox();
+			extensionHotkeyTextBox.Location = new Point(88, 49);
+			extensionHotkeyTextBox.Name = "extensionHotkeyTextBox";
+			extensionHotkeyTextBox.Size = new Size(140, 21);
+			extensionHotkeyTextBox.Text = "Ctrl+Alt+T";
+
+			var hotkeyExampleLabel = new Label();
+			hotkeyExampleLabel.AutoSize = true;
+			hotkeyExampleLabel.ForeColor = Color.Gray;
+			hotkeyExampleLabel.Location = new Point(236, 53);
+			hotkeyExampleLabel.Name = "extensionHotkeyExampleLabel";
+			hotkeyExampleLabel.Text = "示例：Ctrl+Shift+F8";
+
+			groupTopmost.Controls.Add(extensionHotkeyCheckBox);
+			groupTopmost.Controls.Add(hotkeyLabel);
+			groupTopmost.Controls.Add(extensionHotkeyTextBox);
+			groupTopmost.Controls.Add(hotkeyExampleLabel);
+
+			var descriptionLabel = new Label();
+			descriptionLabel.AutoSize = false;
+			descriptionLabel.ForeColor = Color.FromArgb(96, 96, 96);
+			descriptionLabel.Location = new Point(9, 98);
+			descriptionLabel.Name = "extensionDescriptionLabel";
+			descriptionLabel.Size = new Size(375, 38);
+			descriptionLabel.Text = "置顶快捷键作用于当前前台窗口；程序退出时会取消由本程序设置的置顶状态。";
+
+			extensionTabPage.Controls.Add(groupTopmost);
+			extensionTabPage.Controls.Add(descriptionLabel);
+			tab_标签.TabPages.Add(extensionTabPage);
+		}
+
+		private void ReadExtensionSettings()
+		{
+			EnsureExtensionTab();
+			extensionHotkeyCheckBox.Checked = ReadBoolean("扩展工具", "启用窗口置顶快捷键", true);
+			var hotkey = IniHelper.GetValue("扩展工具", "窗口置顶快捷键");
+			if (hotkey == "发生错误" || string.IsNullOrWhiteSpace(hotkey))
+			{
+				hotkey = "Ctrl+Alt+T";
+			}
+			extensionHotkeyTextBox.Text = hotkey.Trim();
+		}
+
+		private void SaveExtensionSettings()
+		{
+			if (extensionTabPage == null)
+			{
+				return;
+			}
+			IniHelper.SetValue("扩展工具", "启用窗口置顶快捷键", extensionHotkeyCheckBox.Checked.ToString());
+			var hotkey = string.IsNullOrWhiteSpace(extensionHotkeyTextBox.Text) ? "Ctrl+Alt+T" : extensionHotkeyTextBox.Text.Trim();
+			IniHelper.SetValue("扩展工具", "窗口置顶快捷键", hotkey);
+		}
+
+		private static bool ReadBoolean(string section, string key, bool defaultValue)
+		{
+			var value = IniHelper.GetValue(section, key);
+			if (value == "发生错误" || string.IsNullOrWhiteSpace(value))
+			{
+				return defaultValue;
+			}
+			bool parsed;
+			return bool.TryParse(value.Trim(), out parsed) ? parsed : defaultValue;
 		}
 
 		private void pic_help_Click(object sender, EventArgs e)
@@ -768,6 +879,7 @@ namespace TrOCR
 			{
 				IniHelper.SetValue("取色器", "类型", "HEX");
 			}
+			SaveExtensionSettings();
 			DialogResult = DialogResult.OK;
 		}
 
@@ -852,7 +964,11 @@ namespace TrOCR
 		{
 			set
 			{
-				tab_标签.SelectedIndex = 5;
+				// 保持与原版一致：启动参数“更新”时打开更新页；扩展页通过设置对话框的“扩展”标签进入。
+				if (tab_标签.TabPages.Count > 5)
+				{
+					tab_标签.SelectedIndex = 5;
+				}
 			}
 		}
 	}

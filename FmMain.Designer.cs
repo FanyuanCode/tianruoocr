@@ -7,9 +7,13 @@
 		protected override void Dispose(bool disposing)
 		{
 			global::TrOCR.Helper.HelpWin32.ChangeClipboardChain(base.Handle, this.nextClipboardViewer);
-			if (disposing && this.components != null)
+			if (disposing)
 			{
-				this.components.Dispose();
+				this.CleanupExtensions();
+				if (this.components != null)
+				{
+					this.components.Dispose();
+				}
 			}
 			base.Dispose(disposing);
 		}

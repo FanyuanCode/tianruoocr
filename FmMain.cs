@@ -1,4 +1,4 @@
-﻿using Emgu.CV;
+using Emgu.CV;
 using Emgu.CV.CvEnum;
 using Emgu.CV.Structure;
 using Emgu.CV.Util;
@@ -20,6 +20,7 @@ using System.Text.RegularExpressions;
 using System.Threading;
 using System.Web;
 using System.Windows.Forms;
+using TrOCR.Extensions;
 using TrOCR.Helper;
 using ZXing;
 using ZXing.Common;
@@ -62,9 +63,11 @@ namespace TrOCR
 			F_factor = Program.Factor;
 			components = null;
 			InitializeComponent();
+			EnsureTrayIcon();
 			nextClipboardViewer = (IntPtr)HelpWin32.SetClipboardViewer((int)Handle);
 			InitMinimize();
 			InitConfig();
+			InitializeExtensions();
 			WindowState = FormWindowState.Minimized;
 			Visible = false;
 			split_txt = "";
@@ -81,6 +84,11 @@ namespace TrOCR
 
 		protected override void WndProc(ref Message m)
 		{
+			if (m.Msg == NativeMethods.WM_HOTKEY && topmostService != null
+				&& topmostService.HandleHotkey(m.WParam.ToInt32()))
+			{
+				return;
+			}
 			if (m.Msg == 953)
 			{
 				speaking = false;
@@ -315,14 +323,38 @@ namespace TrOCR
             Size = new Size((int)font_base.Width * 23, (int)font_base.Height * 24);
         }
 
+		private void EnsureTrayIcon()
+		{
+			try
+			{
+				if (minico.Icon == null)
+				{
+					minico.Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+				}
+				if (Icon == null)
+				{
+					Icon = minico.Icon;
+				}
+			}
+			catch
+			{
+			}
+		}
+
 		public void InitMinimize()
 		{
 			try
 			{
+				topmostMenuItem = new MenuItem("置顶/取消置顶当前窗口", trayTopmostClick);
+				clearTopmostMenuItem = new MenuItem("取消全部置顶", trayClearTopmostClick);
 				var menuItems = new[]
 				{
                     new MenuItem("显示", trayShowClick),
                     new MenuItem("设置", tray_Set_Click),
+                    new MenuItem("-"),
+                    topmostMenuItem,
+                    clearTopmostMenuItem,
+                    new MenuItem("-"),
                     new MenuItem("更新", tray_update_Click),
                     new MenuItem("帮助", tray_help_Click),
                     new MenuItem("退出", trayExitClick)
@@ -344,11 +376,144 @@ namespace TrOCR
             TopMost = IniHelper.GetValue("工具栏", "顶置") == "True";
 		}
 
+		private void trayTopmostClick(object sender, EventArgs e)
+		{
+			if (topmostService != null)
+			{
+				topmostService.ToggleCurrent();
+				RefreshExtensionMenu();
+			}
+		}
+
+		private void trayClearTopmostClick(object sender, EventArgs e)
+		{
+			if (topmostService == null)
+			{
+				return;
+			}
+			var count = topmostService.ClearAll();
+			RefreshExtensionMenu();
+			ShowExtensionBalloon("窗口置顶", count > 0 ? "已取消 " + count + " 个窗口的置顶状态。" : "当前没有由本软件置顶的窗口。", ToolTipIcon.Info);
+		}
+
+		private void InitializeExtensions()
+		{
+			if (extensionsInitialized)
+			{
+				return;
+			}
+			extensionsInitialized = true;
+			try
+			{
+				topmostService = new WindowTopmostService(Handle, ShowExtensionBalloon);
+				ReloadExtensions();
+			}
+			catch (Exception ex)
+			{
+				ShowExtensionBalloon("扩展工具", "扩展工具初始化失败：" + ex.Message, ToolTipIcon.Warning);
+			}
+		}
+
+		private void ReloadExtensions()
+		{
+			if (topmostService != null)
+			{
+				var hotkeyEnabled = ReadBooleanSetting("扩展工具", "启用窗口置顶快捷键", true);
+				var hotkey = IniHelper.GetValue("扩展工具", "窗口置顶快捷键");
+				if (hotkey == "发生错误" || string.IsNullOrWhiteSpace(hotkey))
+				{
+					hotkey = WindowTopmostService.DefaultHotkey;
+				}
+				string error;
+				if (!topmostService.RegisterHotkey(hotkeyEnabled, hotkey, out error) && !string.IsNullOrEmpty(error))
+				{
+					ShowExtensionBalloon("窗口置顶", error, ToolTipIcon.Warning);
+				}
+			}
+			RefreshExtensionMenu();
+		}
+
+		private void RefreshExtensionMenu()
+		{
+			if (topmostMenuItem != null)
+			{
+				topmostMenuItem.Enabled = topmostService != null;
+				var hotkeyEnabled = ReadBooleanSetting("扩展工具", "启用窗口置顶快捷键", true);
+				topmostMenuItem.Text = topmostService != null && hotkeyEnabled
+					? "置顶/取消置顶当前窗口 (" + topmostService.HotkeyText + ")"
+					: "置顶/取消置顶当前窗口";
+			}
+			if (clearTopmostMenuItem != null)
+			{
+				clearTopmostMenuItem.Enabled = topmostService != null && topmostService.PinnedCount > 0;
+				clearTopmostMenuItem.Text = topmostService != null && topmostService.PinnedCount > 0
+					? "取消全部置顶 (" + topmostService.PinnedCount + ")"
+					: "取消全部置顶";
+			}
+		}
+
+		private void ShowExtensionBalloon(string title, string message, ToolTipIcon icon)
+		{
+			if (minico == null)
+			{
+				return;
+			}
+			try
+			{
+				minico.ShowBalloonTip(2200, title, message, icon);
+			}
+			catch
+			{
+			}
+		}
+
+		private static bool ReadBooleanSetting(string section, string key, bool defaultValue)
+		{
+			var value = IniHelper.GetValue(section, key);
+			if (value == "发生错误" || string.IsNullOrWhiteSpace(value))
+			{
+				return defaultValue;
+			}
+			bool parsed;
+			return bool.TryParse(value.Trim(), out parsed) ? parsed : defaultValue;
+		}
+
+		private void CleanupExtensions()
+		{
+			extensionsInitialized = false;
+			if (topmostService != null)
+			{
+				try
+				{
+					topmostService.ClearAll();
+					string error;
+					topmostService.RegisterHotkey(false, topmostService.HotkeyText, out error);
+				}
+				catch
+				{
+				}
+				try
+				{
+					topmostService.Dispose();
+				}
+				catch
+				{
+				}
+				topmostService = null;
+			}
+		}
+
 		private void trayExitClick(object sender, EventArgs e)
 		{
-			minico.Dispose();
+			CleanupExtensions();
 			saveIniFile();
-			Process.GetCurrentProcess().Kill();
+			if (minico != null)
+			{
+				minico.Visible = false;
+				minico.Dispose();
+			}
+			Close();
+			Application.Exit();
 		}
 
 		private void MainCopyClick(object sender, EventArgs e)
@@ -763,6 +928,7 @@ namespace TrOCR
                 StaticValue.BD_API_ID = IniHelper.GetValue("密钥_百度", "secret_id");
                 StaticValue.BD_API_KEY = IniHelper.GetValue("密钥_百度", "secret_key");
 			}
+			ReloadExtensions();
 		}
 
 		public static bool IsNum(string str)
@@ -1103,184 +1269,122 @@ namespace TrOCR
 				return createParams;
 			}
 		}
-        public string Translate_Google(string text)
-		{
-			var text2 = "";
-            /*var text2 = "";
-            
-            try
-			{
-				var text3 = "zh-CN";
-				var text4 = "en";
-				if (StaticValue.ZH2EN)
-				{
-					if (ch_count(text.Trim()) > en_count(text.Trim()) || (en_count(text.Trim()) == 1 && ch_count(text.Trim()) == 1))
-					{
-						text3 = "zh-CN";
-						text4 = "en";
-					}
-					else
-					{
-						text3 = "en";
-						text4 = "zh-CN";
-					}
-				}
-				if (StaticValue.ZH2JP)
-				{
-					if (contain_jap(replaceStr(Del_ch(text.Trim()))))
-					{
-						text3 = "ja";
-						text4 = "zh-CN";
-					}
-					else
-					{
-						text3 = "zh-CN";
-						text4 = "ja";
-					}
-				}
-				if (StaticValue.ZH2KO)
-				{
-					if (contain_kor(text.Trim()))
-					{
-						text3 = "ko";
-						text4 = "zh-CN";
-					}
-					else
-					{
-						text3 = "zh-CN";
-						text4 = "ko";
-					}
-				}
-				var data = string.Concat("client=gtx&sl=", text3, "&tl=", text4, "&dt=t&q=",
-					HttpUtility.UrlEncode(text)?.Replace("+", "%20"));
-				var html = CommonHelper.PostStrData("https://translate.googleapis.com/translate_a/single", data);
-				var jArray = (JArray)JsonConvert.DeserializeObject(html);
-				var count = ((JArray)jArray[0]).Count;
-				for (var i = 0; i < count; i++)
-				{
-					text2 += jArray[0][i][0].ToString();
-				}
-            }
-            catch (Exception)
-			{
-				text2 = "[谷歌接口报错]：\r\n1.网络错误或者文本过长。\r\n2.谷歌接口可能对于某些网络不能用，具体不清楚。可以尝试挂VPN试试。\r\n3.这个问题我没办法修复，请右键菜单更换百度、腾讯翻译接口。";
-			}
-			return text2;*/
-            WordTranslator translator = new WordTranslator();
-			try
-			{
-				var text3 = "zh";
-				var text4 = "en";
-				if (StaticValue.ZH2EN)
-				{
-					if (ch_count(text.Trim()) > en_count(text.Trim()) || (en_count(text.Trim()) == 1 && ch_count(text.Trim()) == 1))
-					{
-						text3 = "zh";
-						text4 = "en";
-					}
-					else
-					{
-						text3 = "en";
-						text4 = "zh";
-					}
-				}
-				if (StaticValue.ZH2JP)
-				{
-					if (contain_jap(replaceStr(Del_ch(text.Trim()))))
-					{
-						text3 = "ja";
-						text4 = "zh";
-					}
-					else
-					{
-						text3 = "zh";
-						text4 = "ja";
-					}
-				}
-				if (StaticValue.ZH2KO)
-				{
-					if (contain_kor(text.Trim()))
-					{
-						text3 = "ko";
-						text4 = "zh";
-					}
-					else
-					{
-						text3 = "zh";
-						text4 = "ko";
-					}
-				}
-				WordInfo info = translator.TranslateWord(text, text3, text4);
-                if (info != null)
-				{
-                    /*// 遍历词性 (动词、名词等)
-					foreach (var def in info.Definitions)
-					{
-						Console.WriteLine("词性: " + def.PartOfSpeech);
-						// 拼接释义: 跑, 运行, 经营...
-						Console.WriteLine("释义: " + string.Join(", ", def.Explanations.ToArray()));
-                        text2 += "词性: " + def.PartOfSpeech + "\r\n" + "释义: " + string.Join(", ", def.Explanations.ToArray());
-
-					}*/
-
-                    //PrintWordInfoDebug(info);
-                    if (info == null) return "翻译失败或无数据";
-
-                    // 2. 拼接字符串
-                    StringBuilder sb = new StringBuilder();
-
-                    // 第一行：单词 + [音标]
-                    //sb.Append(info.Word);
-                    if (!string.IsNullOrEmpty(info.Phonetic))
-                    {
-                        sb.Append("  [" + info.Phonetic + "]");
-                    }
-                    sb.AppendLine(); // 换行
-                    sb.AppendLine("-----------------------");
-
-                    // 释义部分
-                    if (info.Definitions != null && info.Definitions.Count > 0)
-                    {
-                        foreach (var def in info.Definitions)
-                        {
-                            // 例如：verb. 跑, 运行, 经营
-                            sb.Append(def.PartOfSpeech + ". ");
-                            sb.AppendLine(string.Join(", ", def.Explanations.ToArray()));
-                        }
-                    }
-                    else
-                    {
-                        // 如果没有词典释义，显示主要翻译
-                        sb.AppendLine("翻译: " + info.MainTranslation);
-                    }
-
-                    // 例句部分 (可选，如果太长可以注释掉)
-                    if (info.Examples != null && info.Examples.Count > 0)
-                    {
-                        sb.AppendLine();
-                        sb.AppendLine("[例句]");
-                        // 只取前3个例句
-                        for (int i = 0; i < Math.Min(3, info.Examples.Count); i++)
-                        {
-                            sb.AppendLine((i + 1) + ". " + info.Examples[i]);
-                        }
-                    }
-
-                    return sb.ToString();
-
-
-
+        private void ResolveGoogleLanguages(string text, out string from, out string to)
+        {
+            from = "zh-CN";
+            to = "en";
+            var value = (text ?? string.Empty).Trim();
+            if (StaticValue.ZH2EN)
+            {
+                if (ch_count(value) > en_count(value) || (en_count(value) == 1 && ch_count(value) == 1))
+                {
+                    from = "zh-CN";
+                    to = "en";
                 }
-				else
-				{
-					Console.WriteLine("未获取到结果");
-				}
-			}
-			catch (Exception)
-			{
-				text2 = "[谷歌接口报错]：\r\n1.网络错误或者文本过长。\r\n2.谷歌接口可能对于某些网络不能用，具体不清楚。可以尝试挂VPN试试。\r\n3.这个问题我没办法修复，请右键菜单更换百度、腾讯翻译接口。";
-			}
-            return text2;
+                else
+                {
+                    from = "en";
+                    to = "zh-CN";
+                }
+            }
+            else if (StaticValue.ZH2JP)
+            {
+                if (contain_jap(replaceStr(Del_ch(value))))
+                {
+                    from = "ja";
+                    to = "zh-CN";
+                }
+                else
+                {
+                    from = "zh-CN";
+                    to = "ja";
+                }
+            }
+            else if (StaticValue.ZH2KO)
+            {
+                if (contain_kor(value))
+                {
+                    from = "ko";
+                    to = "zh-CN";
+                }
+                else
+                {
+                    from = "zh-CN";
+                    to = "ko";
+                }
+            }
+        }
+
+        public string Translate_Google(string text)
+        {
+            try
+            {
+                string from;
+                string to;
+                ResolveGoogleLanguages(text, out from, out to);
+                // 长文本/多段落走分块翻译；只有适合词典查询的短文本才请求词典数据。
+                var isDictionaryCandidate = !string.IsNullOrWhiteSpace(text)
+                    && text.Trim().Length <= 80
+                    && text.IndexOf('\n') < 0;
+                var result = isDictionaryCandidate
+                    ? TranslationService.TranslateWord(text, from, to)
+                    : TranslationService.TranslateText(text, from, to);
+                if (result == null)
+                {
+                    return "[谷歌翻译] 翻译失败或无数据。";
+                }
+                if (!result.Success)
+                {
+                    return "[谷歌翻译] " + (string.IsNullOrEmpty(result.ErrorMessage) ? "翻译失败，请检查网络或代理设置。" : result.ErrorMessage);
+                }
+
+                var info = result.Info;
+                if (info == null)
+                {
+                    return string.IsNullOrEmpty(result.Text) ? "翻译失败或无数据" : result.Text;
+                }
+
+                var sb = new StringBuilder();
+                if (info.Definitions != null && info.Definitions.Count > 0)
+                {
+                    foreach (var def in info.Definitions)
+                    {
+                        if (def == null || def.Explanations == null || def.Explanations.Count == 0)
+                        {
+                            continue;
+                        }
+                        if (!string.IsNullOrEmpty(def.PartOfSpeech))
+                        {
+                            sb.Append(def.PartOfSpeech.Trim());
+                            sb.Append(". ");
+                        }
+                        sb.AppendLine(string.Join(", ", def.Explanations.ToArray()));
+                    }
+                }
+
+                if (sb.Length == 0)
+                {
+                    var mainText = string.IsNullOrEmpty(info.MainTranslation) ? (result.Text ?? string.Empty) : info.MainTranslation;
+                    sb.AppendLine(mainText);
+                }
+
+                if (info.Examples != null && info.Examples.Count > 0)
+                {
+                    sb.AppendLine();
+                    sb.AppendLine("[例句]");
+                    var exampleCount = Math.Min(3, info.Examples.Count);
+                    for (var i = 0; i < exampleCount; i++)
+                    {
+                        sb.AppendLine((i + 1) + ". " + info.Examples[i]);
+                    }
+                }
+
+                return sb.ToString().TrimEnd();
+            }
+            catch (Exception ex)
+            {
+                return "[谷歌翻译] 请求失败：" + ex.Message;
+            }
         }
         static void PrintWordInfoDebug(WordInfo info)
         {
@@ -2147,40 +2251,6 @@ namespace TrOCR
 		private void OCR_baidu_Kor_Click(object sender, EventArgs e)
 		{
 			OCR_foreach("韩语");
-		}
-
-		public string Get_GoogletHtml(string url)
-		{
-			var text = "";
-			var httpWebRequest = WebRequest.Create(url) as HttpWebRequest;
-			httpWebRequest.Method = "GET";
-			httpWebRequest.Timeout = 5000;
-			httpWebRequest.Headers.Add("Accept-Language: zh-CN;q=0.8,en-US;q=0.6,en;q=0.4");
-			httpWebRequest.Headers.Add("Accept-Encoding: gzip,deflate");
-			httpWebRequest.Headers.Add("Accept-Charset: utf-8");
-			httpWebRequest.ContentType = "application/x-www-form-urlencoded; charset=utf-8";
-			httpWebRequest.Host = "translate.google.cn";
-			httpWebRequest.Accept = "*/*";
-			httpWebRequest.UserAgent = "Mozilla/5.0 (Windows NT 6.1; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko)";
-			string result;
-			try
-			{
-				using (var httpWebResponse = (HttpWebResponse)httpWebRequest.GetResponse())
-				{
-					using (var streamReader = new StreamReader(httpWebResponse.GetResponseStream(), Encoding.UTF8))
-					{
-						text = streamReader.ReadToEnd();
-						streamReader.Close();
-						httpWebResponse.Close();
-					}
-				}
-				result = text;
-			}
-			catch
-			{
-				result = null;
-			}
-			return result;
 		}
 
 		public void OCR_baidu()
@@ -4154,65 +4224,27 @@ namespace TrOCR
 
 		public string Translate_Googlekey(string text)
 		{
-			var text2 = "";
 			try
 			{
-				var text3 = "zh-CN";
-				var text4 = "en";
-				if (StaticValue.ZH2EN)
+				string from;
+				string to;
+				ResolveGoogleLanguages(text, out from, out to);
+				var result = TranslationService.TranslateText(text, from, to);
+				if (result == null)
 				{
-					if (ch_count(typeset_txt.Trim()) > en_count(typeset_txt.Trim()))
-					{
-						text3 = "zh-CN";
-						text4 = "en";
-					}
-					else
-					{
-						text3 = "en";
-						text4 = "zh-CN";
-					}
+					return "[谷歌翻译] 翻译失败或无数据。";
 				}
-				else if (StaticValue.ZH2JP)
+				if (!result.Success)
 				{
-					if (contain_jap(replaceStr(Del_ch(typeset_txt.Trim()))))
-					{
-						text3 = "ja";
-						text4 = "zh-CN";
-					}
-					else
-					{
-						text3 = "zh-CN";
-						text4 = "ja";
-					}
+					return "[谷歌翻译] " + (string.IsNullOrEmpty(result.ErrorMessage) ? "翻译失败，请检查网络或代理设置。" : result.ErrorMessage);
 				}
-                else if(StaticValue.ZH2KO)
-				{
-					if (contain_kor(typeset_txt.Trim()))
-					{
-						text3 = "ko";
-						text4 = "zh-CN";
-					}
-					else
-					{
-						text3 = "zh-CN";
-						text4 = "ko";
-					}
-				}
-				var postData = string.Concat("client=gtx&sl=", text3, "&tl=", text4, "&dt=t&q=", HttpUtility.UrlEncode(text).Replace("+", "%20"));
-				var jArray = (JArray)JsonConvert.DeserializeObject(CommonHelper.PostStrData("https://translate.google.cn/translate_a/single", postData));
-				var count = ((JArray)jArray[0]).Count;
-				for (var i = 0; i < count; i++)
-				{
-					text2 += jArray[0][i][0].ToString();
-				}
+				return result.Text ?? string.Empty;
 			}
-			catch (Exception)
+			catch (Exception ex)
 			{
-				text2 = "[谷歌接口报错]：\r\n出现这个提示文字，表示您当前的网络不适合使用谷歌接口。\r\n请放弃使用谷歌接口，腾讯，百度接口都可以正常使用。";
+				return "[谷歌翻译] 请求失败：" + ex.Message;
 			}
-			return text2;
 		}
-
 		public void OCR_baidutable_Click(object sender, EventArgs e)
 		{
 			OCR_foreach("百度表格");
@@ -4443,6 +4475,14 @@ namespace TrOCR
 		public bool change_QQ_screenshot;
 
 		private FmFlags fmflags;
+
+		private WindowTopmostService topmostService;
+
+		private MenuItem topmostMenuItem;
+
+		private MenuItem clearTopmostMenuItem;
+
+		private bool extensionsInitialized;
 
 		public string trans_hotkey;
 

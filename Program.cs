@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Diagnostics;
 using System.IO;
 using System.Text.RegularExpressions;
@@ -14,6 +14,8 @@ namespace TrOCR
     internal static class Program
     {
         public static float Factor = 1.0f;
+
+        private static FmMain uiMainForm;
 
         [STAThread]
         public static void Main(string[] args)
@@ -43,58 +45,132 @@ namespace TrOCR
                     Start_set = ""
                 }.ShowDialog();
             }
-            Task.Factory.StartNew(CheckUpdate);
-            Application.Run(new FmMain());
+            // 启动时不再自动访问旧版更新页面，避免旧版 update.exe 覆盖重构版。
+            // 使用不绑定 MainForm 的 ApplicationContext：Application.Run(ApplicationContext)
+            // 若传入窗体，会强制把主窗体设为可见，导致最小化的“耗时：”窗口出现在任务栏。
+            // 这里由静态字段保持主窗体存活，消息循环、托盘图标、全局热键和扩展服务仍可正常工作。
+            var mainForm = new FmMain();
+            uiMainForm = mainForm;
+            Application.Run(new ApplicationContext());
         }
 
         
 
         public static void CheckUpdate()
         {
-            var html = CommonHelper.GetHtmlContent("https://www.jianshu.com/p/3afe79471cb9");
-            if (string.IsNullOrEmpty(html))
+            try
             {
-                return;
-            }
-
-            var regex = Regex.Match(html, @"(?<=<pre><code>)[\s\S]+?(?=</code>)");
-            if (regex.Success)
-            {
-                var code = regex.Value.Trim();
-                var json = JObject.Parse(code);
-                var newVersion = json["version"].Value<string>();
-                var curVersion = Application.ProductVersion;
-                if (!CheckVersion(newVersion, curVersion))
+                var html = CommonHelper.GetHtmlContent("https://www.jianshu.com/p/3afe79471cb9");
+                if (string.IsNullOrEmpty(html))
                 {
-                    CommonHelper.ShowHelpMsg("当前已是最新版本");
+                    ShowUpdateMessage("检查更新失败：无法访问原版更新页面，请检查网络或代理设置。", true);
                     return;
                 }
-                CommonHelper.ShowHelpMsg("有新版本：" + newVersion);
-                var fullUpdate = json["full_update"].Value<bool>();
-                if (fullUpdate)
+
+                var regex = Regex.Match(html, @"(?<=<pre><code>)[\s\S]+?(?=</code>)");
+                if (!regex.Success)
                 {
-                    MessageBox.Show($"发现新版本：{newVersion}，请到百度网盘下载！", "提醒");
-                    Process.Start(json["pan_url"].Value<string>());
+                    ShowUpdateMessage("检查更新失败：更新页面格式已变化，暂时无法解析版本信息。", true);
+                    return;
+                }
+
+                var json = JObject.Parse(regex.Value.Trim());
+                var versionToken = json["version"];
+                var newVersion = versionToken == null ? string.Empty : versionToken.Value<string>();
+                var curVersion = Application.ProductVersion;
+                if (string.IsNullOrEmpty(newVersion))
+                {
+                    ShowUpdateMessage("检查更新失败：更新页面没有提供版本号。", true);
+                    return;
+                }
+                if (!CheckVersion(newVersion, curVersion))
+                {
+                    ShowUpdateMessage("当前已是最新版本。\r\n当前版本：" + curVersion, false);
+                    return;
+                }
+
+                // 重构版不能调用旧版 update.exe 覆盖自身，也不在检查更新时自动打开外部链接。
+                var panToken = json["pan_url"];
+                var mainToken = json["main_url"];
+                var panUrl = panToken == null ? string.Empty : panToken.Value<string>();
+                var mainUrl = mainToken == null ? string.Empty : mainToken.Value<string>();
+                var message = "检测到原版天若 OCR 新版本：" + newVersion
+                    + "\r\n当前重构版本：" + curVersion
+                    + "\r\n\r\n为保护重构版，本软件不会自动下载或运行旧版 update.exe。";
+                if (!string.IsNullOrEmpty(panUrl))
+                {
+                    message += "\r\n\r\n原版发布/下载地址：\r\n" + panUrl;
+                }
+                else if (!string.IsNullOrEmpty(mainUrl))
+                {
+                    message += "\r\n\r\n原版下载地址：\r\n" + mainUrl;
+                }
+                ShowUpdateMessage(message, false);
+            }
+            catch (Exception ex)
+            {
+                ShowUpdateMessage("检查更新失败：" + ex.Message, true);
+            }
+        }
+
+        private static void ShowUpdateMessage(string message, bool warning)
+        {
+            Action show = delegate
+            {
+                var owner = uiMainForm != null && uiMainForm.IsHandleCreated && !uiMainForm.IsDisposed ? uiMainForm : null;
+                MessageBox.Show(owner, message, "检查更新", MessageBoxButtons.OK,
+                    warning ? MessageBoxIcon.Warning : MessageBoxIcon.Information);
+            };
+
+            try
+            {
+                if (uiMainForm != null && uiMainForm.IsHandleCreated && !uiMainForm.IsDisposed)
+                {
+                    if (uiMainForm.InvokeRequired)
+                    {
+                        uiMainForm.BeginInvoke(show);
+                    }
+                    else
+                    {
+                        show();
+                    }
                 }
                 else
                 {
-                    Process.Start("Data\\update.exe", " " + json["main_url"].Value<string>() + " " + json["pan_url"].Value<string>() + " " +
-                                                      Path.Combine(Application.ExecutablePath, "天若OCR文字识别.exe"));
-                    Environment.Exit(0);
+                    show();
                 }
+            }
+            catch
+            {
             }
         }
 
         private static bool CheckVersion(string newVersion, string curVersion)
         {
-            var arr1 = newVersion.Split('.');
-            var arr2 = curVersion.Split('.');
-            for (int i = 0; i < arr1.Length; i++)
+            Version parsedNew;
+            Version parsedCurrent;
+            if (Version.TryParse(newVersion, out parsedNew) && Version.TryParse(curVersion, out parsedCurrent))
             {
-                if (Convert.ToInt32(arr1[i]) > Convert.ToInt32(arr2[i]))
+                return parsedNew > parsedCurrent;
+            }
+
+            try
+            {
+                var arr1 = newVersion.Split('.');
+                var arr2 = curVersion.Split('.');
+                var count = Math.Max(arr1.Length, arr2.Length);
+                for (int i = 0; i < count; i++)
                 {
-                    return true;
+                    var n = i < arr1.Length ? Convert.ToInt32(arr1[i]) : 0;
+                    var c = i < arr2.Length ? Convert.ToInt32(arr2[i]) : 0;
+                    if (n != c)
+                    {
+                        return n > c;
+                    }
                 }
+            }
+            catch
+            {
             }
             return false;
         }
@@ -148,6 +224,8 @@ namespace TrOCR
                 IniHelper.SetValue("工具栏", "翻译", "False");
                 IniHelper.SetValue("工具栏", "顶置", "True");
                 IniHelper.SetValue("取色器", "类型", "RGB");
+                IniHelper.SetValue("扩展工具", "启用窗口置顶快捷键", "True");
+                IniHelper.SetValue("扩展工具", "窗口置顶快捷键", "Ctrl+Alt+T");
             }
         }
 
@@ -342,6 +420,16 @@ namespace TrOCR
             if (IniHelper.GetValue("特殊", "ali_password") == "发生错误")
             {
                 IniHelper.SetValue("特殊", "ali_password", "");
+            }
+
+            if (IniHelper.GetValue("扩展工具", "启用窗口置顶快捷键") == "发生错误")
+            {
+                IniHelper.SetValue("扩展工具", "启用窗口置顶快捷键", "True");
+            }
+
+            if (IniHelper.GetValue("扩展工具", "窗口置顶快捷键") == "发生错误")
+            {
+                IniHelper.SetValue("扩展工具", "窗口置顶快捷键", "Ctrl+Alt+T");
             }
         }
     }
