@@ -345,7 +345,7 @@ namespace TrOCR
 		{
 			try
 			{
-				topmostMenuItem = new MenuItem("置顶/取消置顶当前窗口", trayTopmostClick);
+				topmostMenuItem = new MenuItem("置顶窗口", trayTopmostClick);
 				clearTopmostMenuItem = new MenuItem("取消全部置顶", trayClearTopmostClick);
 				var menuItems = new[]
 				{
@@ -438,10 +438,7 @@ namespace TrOCR
 			if (topmostMenuItem != null)
 			{
 				topmostMenuItem.Enabled = topmostService != null;
-				var hotkeyEnabled = ReadBooleanSetting("扩展工具", "启用窗口置顶快捷键", true);
-				topmostMenuItem.Text = topmostService != null && hotkeyEnabled
-					? "置顶/取消置顶当前窗口 (" + topmostService.HotkeyText + ")"
-					: "置顶/取消置顶当前窗口";
+				topmostMenuItem.Text = "置顶窗口";
 			}
 			if (clearTopmostMenuItem != null)
 			{

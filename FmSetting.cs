@@ -6,8 +6,6 @@ using System.IO;
 using System.Net;
 using System.Text;
 using System.Text.RegularExpressions;
-using System.Threading;
-using System.Web;
 using System.Windows.Forms;
 using Microsoft.Win32;
 using TrOCR.Helper;
@@ -213,55 +211,6 @@ namespace TrOCR
 				text_账号.Enabled = false;
 				text_密码.Enabled = false;
 			}
-			var value20 = IniHelper.GetValue("更新", "检测更新");
-			if (value20 == "发生错误")
-			{
-				check_检查更新.Checked = false;
-			}
-			try
-			{
-				check_检查更新.Checked = Convert.ToBoolean(value20);
-			}
-			catch
-			{
-				check_检查更新.Checked = false;
-			}
-			if (check_检查更新.Checked)
-			{
-				checkBox_更新间隔.Enabled = true;
-			}
-			if (!check_检查更新.Checked)
-			{
-				checkBox_更新间隔.Enabled = false;
-				numbox_间隔时间.Enabled = false;
-			}
-			var value21 = IniHelper.GetValue("更新", "更新间隔");
-			if (value21 == "发生错误")
-			{
-				checkBox_更新间隔.Checked = false;
-			}
-			try
-			{
-				checkBox_更新间隔.Checked = Convert.ToBoolean(value21);
-			}
-			catch
-			{
-				checkBox_更新间隔.Checked = false;
-			}
-			if (checkBox_更新间隔.Checked)
-			{
-				numbox_间隔时间.Enabled = true;
-			}
-			if (!checkBox_更新间隔.Checked)
-			{
-				numbox_间隔时间.Enabled = false;
-			}
-			var value22 = IniHelper.GetValue("更新", "间隔时间");
-			numbox_间隔时间.Value = Convert.ToInt32(value22);
-			if (value5 == "发生错误")
-			{
-				numbox_间隔时间.Value = 24m;
-			}
 			var value23 = IniHelper.GetValue("截图音效", "粘贴板");
 			if (value23 == "发生错误")
 			{
@@ -326,24 +275,11 @@ namespace TrOCR
 			var array3 = new int[4];
 			array3[0] = 1;
 			numericUpDown3.Value = new decimal(array3);
-			var numericUpDown4 = numbox_间隔时间;
-			var array4 = new int[4];
-			array4[0] = 24;
-			numericUpDown4.Maximum = new decimal(array4);
-			var numericUpDown5 = numbox_间隔时间;
-			var array5 = new int[4];
-			array5[0] = 1;
-			numericUpDown5.Minimum = new decimal(array5);
-			var numericUpDown6 = numbox_间隔时间;
-			var array6 = new int[4];
-			array6[0] = 1;
-			numericUpDown6.Value = new decimal(array6);
 			EnsureExtensionTab();
 			tab_标签.Height = (int)(350.0 * Program.Factor);
 			Height = tab_标签.Height + 50;
 			readIniFile();
 			chbox_代理服务器.CheckedChanged += chbox_代理服务器_CheckedChanged;
-			更新Button_check.Click += 更新Button_check_Click;
 		}
 
 		private void 百度申请_Click(object sender, EventArgs e)
@@ -397,11 +333,6 @@ namespace TrOCR
 			if (tab_标签.SelectedTab == Page_代理)
 			{
 				tab_标签.Height = (int)(245.0 * Program.Factor);
-				Height = tab_标签.Height + 50;
-			}
-			if (tab_标签.SelectedTab == Page_更新)
-			{
-				tab_标签.Height = (int)(135.0 * Program.Factor);
 				Height = tab_标签.Height + 50;
 			}
 			if (tab_标签.SelectedTab == extensionTabPage)
@@ -767,83 +698,6 @@ namespace TrOCR
 			text_服务器.Enabled = false;
 		}
 
-		private void check_检查更新_CheckedChanged(object sender, EventArgs e)
-		{
-			if (check_检查更新.Checked)
-			{
-				checkBox_更新间隔.Enabled = true;
-				checkBox_更新间隔.Checked = true;
-				numbox_间隔时间.Enabled = true;
-			}
-			if (!check_检查更新.Checked)
-			{
-				checkBox_更新间隔.Checked = false;
-				checkBox_更新间隔.Enabled = false;
-				numbox_间隔时间.Enabled = false;
-			}
-		}
-
-		private void checkBox_更新间隔_CheckedChanged(object sender, EventArgs e)
-		{
-			if (checkBox_更新间隔.Checked)
-			{
-				numbox_间隔时间.Enabled = true;
-			}
-			if (!checkBox_更新间隔.Checked)
-			{
-				numbox_间隔时间.Enabled = false;
-			}
-		}
-
-		private void numbox_间隔时间_ValueChanged(object sender, EventArgs e)
-		{
-		}
-
-		private void 更新Button_Click(object sender, EventArgs e)
-		{
-			numbox_间隔时间.Value = 24m;
-			check_检查更新.Checked = true;
-			checkBox_更新间隔.Checked = true;
-		}
-
-		private void 更新Button_check_Click(object sender, EventArgs e)
-		{
-			new Thread(Program.CheckUpdate).Start();
-		}
-
-		private void 反馈Button_Click(object sender, EventArgs e)
-		{
-			new Thread(反馈send).Start();
-		}
-
-		public string Post_Html(string url, string post_str)
-		{
-			var bytes = Encoding.UTF8.GetBytes(post_str);
-			var result = "";
-			var httpWebRequest = WebRequest.Create(url) as HttpWebRequest;
-			httpWebRequest.Method = "POST";
-			httpWebRequest.Timeout = 6000;
-			httpWebRequest.Proxy = null;
-			httpWebRequest.ContentType = "application/x-www-form-urlencoded";
-			try
-			{
-				using (var requestStream = httpWebRequest.GetRequestStream())
-				{
-					requestStream.Write(bytes, 0, bytes.Length);
-				}
-				var responseStream = ((HttpWebResponse)httpWebRequest.GetResponse()).GetResponseStream();
-				var streamReader = new StreamReader(responseStream, Encoding.GetEncoding("utf-8"));
-				result = streamReader.ReadToEnd();
-				responseStream.Close();
-				streamReader.Close();
-				httpWebRequest.Abort();
-			}
-			catch
-			{
-			}
-			return result;
-		}
-
 		private void Form1_FormClosed(object sender, FormClosedEventArgs e)
 		{
 			IniHelper.SetValue("配置", "开机自启", cbBox_开机.Checked.ToString());
@@ -865,9 +719,6 @@ namespace TrOCR
 			IniHelper.SetValue("代理", "需要密码", chbox_代理服务器.Checked.ToString());
 			IniHelper.SetValue("代理", "服务器账号", text_账号.Text);
 			IniHelper.SetValue("代理", "服务器密码", text_密码.Text);
-			IniHelper.SetValue("更新", "检测更新", check_检查更新.Checked.ToString());
-			IniHelper.SetValue("更新", "更新间隔", checkBox_更新间隔.Checked.ToString());
-			IniHelper.SetValue("更新", "间隔时间", numbox_间隔时间.Value.ToString());
 			IniHelper.SetValue("截图音效", "自动保存", chbox_save.Checked.ToString());
 			IniHelper.SetValue("截图音效", "音效路径", text_音效path.Text);
 			IniHelper.SetValue("截图音效", "粘贴板", chbox_copy.Checked.ToString());
@@ -911,19 +762,6 @@ namespace TrOCR
 			}
 		}
 
-		private void 反馈send()
-		{
-			if (string.IsNullOrEmpty(txt_问题反馈.Text))
-			{
-                CommonHelper.ShowHelpMsg("反馈文本不能为空");
-                return;
-			}
-            var str = "sm=%E5%A4%A9%E8%8B%A5OCR%E6%96%87%E5%AD%97%E8%AF%86%E5%88%AB" + StaticValue.CurrentVersion + "&nr=";
-            Post_Html("http://cd.ys168.com/f_ht/ajcx/lyd.aspx?cz=lytj&pdgk=1&pdgly=0&pdzd=0&tou=1&yzm=undefined&_dlmc=tianruoyouxin&_dlmm=", str + HttpUtility.UrlEncode(txt_问题反馈.Text));
-            txt_问题反馈.Text = "";
-            CommonHelper.ShowHelpMsg("感谢您的反馈！");
-		}
-
 		public void PlaySong(string file)
 		{
 			HelpWin32.mciSendString("close media", null, 0, IntPtr.Zero);
@@ -960,16 +798,5 @@ namespace TrOCR
 		{
 		}
 
-		public string Start_set
-		{
-			set
-			{
-				// 保持与原版一致：启动参数“更新”时打开更新页；扩展页通过设置对话框的“扩展”标签进入。
-				if (tab_标签.TabPages.Count > 5)
-				{
-					tab_标签.SelectedIndex = 5;
-				}
-			}
-		}
 	}
 }

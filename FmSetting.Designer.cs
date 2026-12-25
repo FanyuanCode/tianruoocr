@@ -76,30 +76,12 @@
             this.cbBox_翻译 = new System.Windows.Forms.CheckBox();
             this.cbBox_开机 = new System.Windows.Forms.CheckBox();
             this.tab_标签 = new System.Windows.Forms.TabControl();
-            this.Page_更新 = new System.Windows.Forms.TabPage();
-            this.更新Button_check = new System.Windows.Forms.Button();
-            this.更新Button = new System.Windows.Forms.Button();
-            this.groupBox5 = new System.Windows.Forms.GroupBox();
-            this.label16 = new System.Windows.Forms.Label();
-            this.numbox_间隔时间 = new System.Windows.Forms.NumericUpDown();
-            this.checkBox_更新间隔 = new System.Windows.Forms.CheckBox();
-            this.check_检查更新 = new System.Windows.Forms.CheckBox();
             this.btn_音效 = new System.Windows.Forms.Button();
             this.pic_help = new System.Windows.Forms.PictureBox();
             this.pictureBox_识别界面 = new System.Windows.Forms.PictureBox();
             this.pictureBox_记录界面 = new System.Windows.Forms.PictureBox();
             this.pictureBox_翻译文本 = new System.Windows.Forms.PictureBox();
             this.pictureBox_文字识别 = new System.Windows.Forms.PictureBox();
-            this.groupBox8 = new System.Windows.Forms.GroupBox();
-            this.label19 = new System.Windows.Forms.Label();
-            this.label_版本号 = new System.Windows.Forms.Label();
-            this.label_更新日期 = new System.Windows.Forms.Label();
-            this.pictureBox6 = new System.Windows.Forms.PictureBox();
-            this.txt_更新说明 = new System.Windows.Forms.TextBox();
-            this.txt_问题反馈 = new System.Windows.Forms.TextBox();
-            this.反馈Button = new System.Windows.Forms.Button();
-            this.label21 = new System.Windows.Forms.Label();
-            this.Page_反馈 = new System.Windows.Forms.TabPage();
             this.Page_代理.SuspendLayout();
             this.groupBox4.SuspendLayout();
             this.Page_密钥.SuspendLayout();
@@ -114,16 +96,11 @@
             ((System.ComponentModel.ISupportInitialize)(this.numbox_记录)).BeginInit();
             this.groupBox1.SuspendLayout();
             this.tab_标签.SuspendLayout();
-            this.Page_更新.SuspendLayout();
-            this.groupBox5.SuspendLayout();
-            ((System.ComponentModel.ISupportInitialize)(this.numbox_间隔时间)).BeginInit();
             ((System.ComponentModel.ISupportInitialize)(this.pic_help)).BeginInit();
             ((System.ComponentModel.ISupportInitialize)(this.pictureBox_识别界面)).BeginInit();
             ((System.ComponentModel.ISupportInitialize)(this.pictureBox_记录界面)).BeginInit();
             ((System.ComponentModel.ISupportInitialize)(this.pictureBox_翻译文本)).BeginInit();
             ((System.ComponentModel.ISupportInitialize)(this.pictureBox_文字识别)).BeginInit();
-            ((System.ComponentModel.ISupportInitialize)(this.pictureBox6)).BeginInit();
-            this.Page_反馈.SuspendLayout();
             this.SuspendLayout();
             // 
             // Page_代理
@@ -789,8 +766,6 @@
             this.tab_标签.Controls.Add(this.Page_快捷键);
             this.tab_标签.Controls.Add(this.Page_密钥);
             this.tab_标签.Controls.Add(this.Page_代理);
-            this.tab_标签.Controls.Add(this.Page_更新);
-            this.tab_标签.Controls.Add(this.Page_反馈);
             this.tab_标签.Location = new System.Drawing.Point(10, 2);
             this.tab_标签.Name = "tab_标签";
             this.tab_标签.SelectedIndex = 0;
@@ -798,92 +773,7 @@
             this.tab_标签.TabIndex = 0;
             this.tab_标签.SelectedIndexChanged += new System.EventHandler(this.tab_标签_SelectedIndexChanged);
             // 
-            // Page_更新
-            // 
-            this.Page_更新.BackColor = System.Drawing.Color.White;
-            this.Page_更新.Controls.Add(this.更新Button_check);
-            this.Page_更新.Controls.Add(this.更新Button);
-            this.Page_更新.Controls.Add(this.groupBox5);
-            this.Page_更新.Location = new System.Drawing.Point(4, 22);
-            this.Page_更新.Name = "Page_更新";
-            this.Page_更新.Padding = new System.Windows.Forms.Padding(3);
-            this.Page_更新.Size = new System.Drawing.Size(390, 329);
-            this.Page_更新.TabIndex = 5;
-            this.Page_更新.Text = "更新";
-            this.Page_更新.UseVisualStyleBackColor = true;
-            // 
-            // 更新Button_check
-            // 
-            this.更新Button_check.BackColor = System.Drawing.Color.White;
-            this.更新Button_check.Location = new System.Drawing.Point(6, 83);
-            this.更新Button_check.Name = "更新Button_check";
-            this.更新Button_check.Size = new System.Drawing.Size(75, 23);
-            this.更新Button_check.TabIndex = 11;
-            this.更新Button_check.Text = "检查更新";
-            this.更新Button_check.UseVisualStyleBackColor = false;
-            // 
-            // 更新Button
-            // 
-            this.更新Button.BackColor = System.Drawing.Color.White;
-            this.更新Button.Location = new System.Drawing.Point(309, 83);
-            this.更新Button.Name = "更新Button";
-            this.更新Button.Size = new System.Drawing.Size(75, 23);
-            this.更新Button.TabIndex = 10;
-            this.更新Button.Text = "恢复默认";
-            this.更新Button.UseVisualStyleBackColor = false;
-            this.更新Button.Click += new System.EventHandler(this.更新Button_Click);
-            // 
-            // groupBox5
-            // 
-            this.groupBox5.Controls.Add(this.label16);
-            this.groupBox5.Controls.Add(this.numbox_间隔时间);
-            this.groupBox5.Controls.Add(this.checkBox_更新间隔);
-            this.groupBox5.Controls.Add(this.check_检查更新);
-            this.groupBox5.Location = new System.Drawing.Point(6, 14);
-            this.groupBox5.Name = "groupBox5";
-            this.groupBox5.Size = new System.Drawing.Size(378, 65);
-            this.groupBox5.TabIndex = 0;
-            this.groupBox5.TabStop = false;
-            // 
-            // label16
-            // 
-            this.label16.AutoSize = true;
-            this.label16.Location = new System.Drawing.Point(98, 31);
-            this.label16.Name = "label16";
-            this.label16.Size = new System.Drawing.Size(29, 12);
-            this.label16.TabIndex = 3;
-            this.label16.Text = "小时";
-            // 
-            // numbox_间隔时间
-            // 
-            this.numbox_间隔时间.Location = new System.Drawing.Point(54, 27);
-            this.numbox_间隔时间.Name = "numbox_间隔时间";
-            this.numbox_间隔时间.Size = new System.Drawing.Size(37, 21);
-            this.numbox_间隔时间.TabIndex = 2;
-            this.numbox_间隔时间.ValueChanged += new System.EventHandler(this.numbox_间隔时间_ValueChanged);
-            // 
-            // checkBox_更新间隔
-            // 
-            this.checkBox_更新间隔.AutoSize = true;
-            this.checkBox_更新间隔.Location = new System.Drawing.Point(6, 31);
-            this.checkBox_更新间隔.Name = "checkBox_更新间隔";
-            this.checkBox_更新间隔.Size = new System.Drawing.Size(48, 16);
-            this.checkBox_更新间隔.TabIndex = 1;
-            this.checkBox_更新间隔.Text = "每隔";
-            this.checkBox_更新间隔.UseVisualStyleBackColor = true;
-            this.checkBox_更新间隔.CheckedChanged += new System.EventHandler(this.checkBox_更新间隔_CheckedChanged);
-            // 
-            // check_检查更新
-            // 
-            this.check_检查更新.AutoSize = true;
-            this.check_检查更新.BackColor = System.Drawing.Color.White;
-            this.check_检查更新.Location = new System.Drawing.Point(6, 0);
-            this.check_检查更新.Name = "check_检查更新";
-            this.check_检查更新.Size = new System.Drawing.Size(108, 16);
-            this.check_检查更新.TabIndex = 0;
-            this.check_检查更新.Text = "启动时检查更新";
-            this.check_检查更新.UseVisualStyleBackColor = false;
-            this.check_检查更新.CheckedChanged += new System.EventHandler(this.check_检查更新_CheckedChanged);
+            // btn_音效
             // 
             // btn_音效
             // 
@@ -946,102 +836,7 @@
             this.pictureBox_文字识别.TabIndex = 8;
             this.pictureBox_文字识别.TabStop = false;
             // 
-            // groupBox8
-            // 
-            this.groupBox8.Location = new System.Drawing.Point(117, 14);
-            this.groupBox8.Name = "groupBox8";
-            this.groupBox8.Size = new System.Drawing.Size(255, 83);
-            this.groupBox8.TabIndex = 4;
-            this.groupBox8.TabStop = false;
-            // 
-            // label19
-            // 
-            this.label19.AutoSize = true;
-            this.label19.Font = new System.Drawing.Font("微软雅黑", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
-            this.label19.Location = new System.Drawing.Point(13, 56);
-            this.label19.Name = "label19";
-            this.label19.Size = new System.Drawing.Size(141, 17);
-            this.label19.TabIndex = 5;
-            // 
-            // label_版本号
-            // 
-            this.label_版本号.AutoSize = true;
-            this.label_版本号.Location = new System.Drawing.Point(13, 13);
-            this.label_版本号.Name = "label_版本号";
-            this.label_版本号.Size = new System.Drawing.Size(95, 12);
-            this.label_版本号.TabIndex = 4;
-            // 
-            // label_更新日期
-            // 
-            this.label_更新日期.AutoSize = true;
-            this.label_更新日期.Location = new System.Drawing.Point(13, 34);
-            this.label_更新日期.Name = "label_更新日期";
-            this.label_更新日期.Size = new System.Drawing.Size(125, 12);
-            this.label_更新日期.TabIndex = 6;
-            // 
-            // pictureBox6
-            // 
-            this.pictureBox6.BackColor = System.Drawing.Color.White;
-            this.pictureBox6.Image = global::TrOCR.Properties.Resources.头像;
-            this.pictureBox6.Location = new System.Drawing.Point(12, 15);
-            this.pictureBox6.Name = "pictureBox6";
-            this.pictureBox6.Size = new System.Drawing.Size(84, 82);
-            this.pictureBox6.SizeMode = System.Windows.Forms.PictureBoxSizeMode.StretchImage;
-            this.pictureBox6.TabIndex = 5;
-            this.pictureBox6.TabStop = false;
-            // 
-            // txt_更新说明
-            // 
-            this.txt_更新说明.BackColor = System.Drawing.Color.White;
-            this.txt_更新说明.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
-            this.txt_更新说明.Location = new System.Drawing.Point(6, 20);
-            this.txt_更新说明.Multiline = true;
-            this.txt_更新说明.Name = "txt_更新说明";
-            this.txt_更新说明.Size = new System.Drawing.Size(366, 155);
-            this.txt_更新说明.TabIndex = 4;
-            // 
-            // txt_问题反馈
-            // 
-            this.txt_问题反馈.BackColor = System.Drawing.Color.White;
-            this.txt_问题反馈.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
-            this.txt_问题反馈.ImeMode = System.Windows.Forms.ImeMode.HangulFull;
-            this.txt_问题反馈.Location = new System.Drawing.Point(6, 6);
-            this.txt_问题反馈.Multiline = true;
-            this.txt_问题反馈.Name = "txt_问题反馈";
-            this.txt_问题反馈.Size = new System.Drawing.Size(378, 134);
-            this.txt_问题反馈.TabIndex = 5;
-            // 
-            // 反馈Button
-            // 
-            this.反馈Button.BackColor = System.Drawing.Color.White;
-            this.反馈Button.Location = new System.Drawing.Point(309, 146);
-            this.反馈Button.Name = "反馈Button";
-            this.反馈Button.Size = new System.Drawing.Size(75, 23);
-            this.反馈Button.TabIndex = 11;
-            this.反馈Button.Text = "提交";
-            this.反馈Button.UseVisualStyleBackColor = false;
-            this.反馈Button.Click += new System.EventHandler(this.反馈Button_Click);
-            // 
-            // label21
-            // 
-            this.label21.AutoSize = true;
-            this.label21.Location = new System.Drawing.Point(7, 151);
-            this.label21.Name = "label21";
-            this.label21.Size = new System.Drawing.Size(0, 12);
-            this.label21.TabIndex = 12;
-            // 
-            // Page_反馈
-            // 
-            this.Page_反馈.BackColor = System.Drawing.Color.White;
-            this.Page_反馈.Controls.Add(this.label21);
-            this.Page_反馈.Controls.Add(this.反馈Button);
-            this.Page_反馈.Controls.Add(this.txt_问题反馈);
-            this.Page_反馈.Location = new System.Drawing.Point(4, 22);
-            this.Page_反馈.Name = "Page_反馈";
-            this.Page_反馈.Padding = new System.Windows.Forms.Padding(3);
-            this.Page_反馈.Size = new System.Drawing.Size(390, 329);
-            this.Page_反馈.TabIndex = 8;
-            this.Page_反馈.Text = "反馈";
+            // FmSetting
             // 
             // FmSetting
             // 
@@ -1080,18 +875,11 @@
             this.groupBox1.ResumeLayout(false);
             this.groupBox1.PerformLayout();
             this.tab_标签.ResumeLayout(false);
-            this.Page_更新.ResumeLayout(false);
-            this.groupBox5.ResumeLayout(false);
-            this.groupBox5.PerformLayout();
-            ((System.ComponentModel.ISupportInitialize)(this.numbox_间隔时间)).EndInit();
             ((System.ComponentModel.ISupportInitialize)(this.pic_help)).EndInit();
             ((System.ComponentModel.ISupportInitialize)(this.pictureBox_识别界面)).EndInit();
             ((System.ComponentModel.ISupportInitialize)(this.pictureBox_记录界面)).EndInit();
             ((System.ComponentModel.ISupportInitialize)(this.pictureBox_翻译文本)).EndInit();
             ((System.ComponentModel.ISupportInitialize)(this.pictureBox_文字识别)).EndInit();
-            ((System.ComponentModel.ISupportInitialize)(this.pictureBox6)).EndInit();
-            this.Page_反馈.ResumeLayout(false);
-            this.Page_反馈.PerformLayout();
             this.ResumeLayout(false);
 
 		}
@@ -1126,7 +914,6 @@
 
 		private global::System.Windows.Forms.TabControl tab_标签;
 
-		private global::System.Windows.Forms.TabPage Page_更新;
 
 		private global::System.Windows.Forms.GroupBox groupBox3;
 
@@ -1202,19 +989,12 @@
 
 		private global::System.Windows.Forms.Label label12;
 
-		private global::System.Windows.Forms.Button 更新Button_check;
 
-		private global::System.Windows.Forms.Button 更新Button;
 
-		private global::System.Windows.Forms.GroupBox groupBox5;
 
-		private global::System.Windows.Forms.Label label16;
 
-		private global::System.Windows.Forms.NumericUpDown numbox_间隔时间;
 
-		private global::System.Windows.Forms.CheckBox checkBox_更新间隔;
 
-		private global::System.Windows.Forms.CheckBox check_检查更新;
 
 		private global::System.Windows.Forms.CheckBox cbBox_弹窗;
 
@@ -1247,15 +1027,5 @@
 		private global::System.Windows.Forms.Button btn_音效路径;
 
 		private global::System.Windows.Forms.CheckBox chbox_取色;
-        private System.Windows.Forms.TabPage Page_反馈;
-        private System.Windows.Forms.Label label21;
-        private System.Windows.Forms.Button 反馈Button;
-        private System.Windows.Forms.TextBox txt_问题反馈;
-        private System.Windows.Forms.GroupBox groupBox8;
-        private System.Windows.Forms.Label label19;
-        private System.Windows.Forms.Label label_版本号;
-        private System.Windows.Forms.Label label_更新日期;
-        private System.Windows.Forms.PictureBox pictureBox6;
-        private System.Windows.Forms.TextBox txt_更新说明;
     }
 }

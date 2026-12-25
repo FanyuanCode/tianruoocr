@@ -38,13 +38,6 @@ namespace TrOCR
             {
                 CommonHelper.SetProcessDPIAware();
             }
-            if (args.Length != 0 && args[0] == "更新")
-            {
-                new FmSetting
-                {
-                    Start_set = ""
-                }.ShowDialog();
-            }
             // 启动时不再自动访问旧版更新页面，避免旧版 update.exe 覆盖重构版。
             // 使用不绑定 MainForm 的 ApplicationContext：Application.Run(ApplicationContext)
             // 若传入窗体，会强制把主窗体设为可见，导致最小化的“耗时：”窗口出现在任务栏。
